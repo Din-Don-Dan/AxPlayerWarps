@@ -11,6 +11,7 @@ import com.artillexstudios.axapi.scheduler.Scheduler;
 import com.artillexstudios.axapi.utils.ItemBuilder;
 import com.artillexstudios.axapi.utils.NumberUtils;
 import com.artillexstudios.axapi.utils.StringUtils;
+import com.artillexstudios.axapi.utils.Cooldown;
 import com.artillexstudios.axguiframework.GuiFrame;
 import com.artillexstudios.axguiframework.actions.GuiActions;
 import com.artillexstudios.axguiframework.item.AxGuiItem;
@@ -25,6 +26,7 @@ import com.artillexstudios.axplayerwarps.enums.AccessList;
 import com.artillexstudios.axplayerwarps.input.InputManager;
 import com.artillexstudios.axplayerwarps.user.Users;
 import com.artillexstudios.axplayerwarps.user.WarpUser;
+import com.artillexstudios.axplayerwarps.utils.FormatUtils;
 import com.artillexstudios.axplayerwarps.utils.WarpNameUtils;
 import com.artillexstudios.axplayerwarps.warps.Warp;
 import com.artillexstudios.axplayerwarps.warps.WarpManager;
@@ -39,6 +41,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import java.util.concurrent.CompletableFuture;
+
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.CONFIG;
 import static com.artillexstudios.axplayerwarps.AxPlayerWarps.MESSAGEUTILS;
 
@@ -51,6 +55,7 @@ public class EditWarpGui extends GuiFrame<Gui> {
             UpdaterSettings.builder().build()
     );
 
+    private final Cooldown<Player> cooldown = Cooldown.create();
     private final Gui gui;
     private final Warp warp;
     private final WarpUser user;
@@ -139,10 +144,44 @@ public class EditWarpGui extends GuiFrame<Gui> {
 
         createItem("location", event -> {
             GuiActions.run(player, this, event, section.getStringList("location.actions"));
+            
+            boolean locationPaid = CONFIG.getBoolean("warp-location-cost.enabled", false);
+            double price = locationPaid ? CONFIG.getDouble("warp-location-cost.price", 1000) : 0;
+            
+            CurrencyIntegration integration;
+            CompletableFuture<Boolean> future = CompletableFuture.completedFuture(true);
+            if (locationPaid & price > 0) {
+                String currStr = CONFIG.getString("warp-location-cost.currency", "Experience");
+                integration = CurrencyIntegration.one(currStr);
+                if (integration != null) {
+                    // not enough balance
+                    if (integration.getBalance(player) < price) {
+                        MESSAGEUTILS.sendLang(player, "errors.location-not-enough-currency", Map.of(
+                                "%price%", FormatUtils.formatCurrency(integration, price)
+                        ));
+                        return;
+                    }
+                    // confirmation
+                    if (CONFIG.getBoolean("warp-location-cost.confirm", true) && !cooldown.hasCooldown(player)) {
+                        cooldown.addCooldown(player, 10_000L);
+                        MESSAGEUTILS.sendLang(player, "location.confirm", Map.of(
+                                "%price%", FormatUtils.formatCurrency(integration, price)
+                        ));
+                        return;
+                    }
+                    future = integration.takeBalance(player.getUniqueId(), price);
+                }
+        } else {
+            integration = null;
+        }
+
+        future.thenAccept(success -> {
             warp.setLocation(player.getLocation());
+            
             AxPlayerWarps.getThreadedQueue().submit(() -> {
                 AxPlayerWarps.getDatabase().updateWarp(warp);
                 MESSAGEUTILS.sendLang(player, "editor.update-location");
+            });
             });
             open();
         });

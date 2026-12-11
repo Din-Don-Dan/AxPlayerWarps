@@ -113,6 +113,10 @@ admin:
   deleted: "&#FF4444You have deleted the &#FF0000%warp% &#FF4444warp!"
   setowner: "&#FF4444You have transferred the &#FF0000%warp% &#FF4444warp to &#FF0000%player%&#FF4444!"
 
+location:
+  created: "&#BBFFDDYou have successfully re-located the &#33EEBB%warp% &#BBFFDDwarp!"
+  confirm: "&#BBFFDDRelocating a warp will cost you &#33EEBB%price%&#BBFFDD! If you still want to relocate the warp, type this command again!"
+
 errors:
   disallowed-name-space: "&#FF4444The given warp name cannot contain spaces!"
   disallowed-name-length: "&#FF4444The length of the given warp name is too short or too long!"
@@ -129,6 +133,7 @@ errors:
   max-lines: "&#FF4444You can not add more lines to the warp's description!"
   max-length: "&#FF4444The length of warp description lines can't be more than %length% characters!"
   not-enough-balance: "&#FF4444You do not have enough money to teleport to this warp!"
+  location-not-enough-currency: "&#FF4444You need to have &#FF0000%price% &#FF4444to relocate a warp!"
   create-not-enough-currency: "&#FF4444You need to have &#FF0000%price% &#FF4444to create a warp!"
   cannot-create-here: "&#FF4444You can't create a warp here, because it is in a protected area."
   disallowed-world: "&#FF4444You can't create warps in this world."

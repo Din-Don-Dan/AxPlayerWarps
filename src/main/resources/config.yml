@@ -65,6 +65,17 @@ warp-creation-cost:
   # currencies are defined in the currencies.yml
   currency: Vault
 
+warp-location-cost:
+  # should creating warps cost money?
+  enabled: true
+  # ask player for a confirmation to make sure
+  # that they are aware of the price of the warp creation
+  confirm: true
+  # price of creation
+  price: 1000
+  # currencies are defined in the currencies.yml
+  currency: Vault
+
 warp-naming:
   # if enabled, for example "myWarp" and "mywarp" will be considered as separate warps
   case-sensitive: false
